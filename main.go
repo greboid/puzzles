@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"time"
 
 	"github.com/csmith/envflag/v2"
@@ -58,6 +59,9 @@ func main() {
 	router.HandleFunc("/match", multiplexHandlerWithContext(kowalski.MultiplexMatch, templates)).Methods("GET")
 	router.HandleFunc("/morse", multiplexHandler(kowalski.MultiplexFromMorse, templates)).Methods("GET")
 	router.HandleFunc("/t9", multiplexHandler(kowalski.MultiplexFromT9, templates)).Methods("GET")
+	router.HandleFunc("/rot", toolHandler(rotations, "", templates)).Methods("GET")
+	router.HandleFunc("/nth", toolHandler(nthLetters, "sequence", templates)).Methods("GET")
+	router.HandleFunc("/bases", toolHandler(convertBases, "from", templates)).Methods("GET")
 	router.HandleFunc("/analyse", analyseHandler(templates)).Methods("GET")
 	router.HandleFunc("/exifUpload", exifUpload(templates)).Methods("POST")
 	router.HandleFunc("/flags", flagResult(templates)).Methods("GET")
@@ -107,6 +111,25 @@ func multiplexHandler(function wordsFunction, templates *template.Template) func
 			writer.WriteHeader(http.StatusOK)
 			_ = templates.ExecuteTemplate(writer, "wordlist.tpl", results)
 		}
+	}
+}
+
+func toolHandler(function func(input, option string) (bool, map[string][]string), optionName string, templates *template.Template) func(http.ResponseWriter, *http.Request) {
+	return func(writer http.ResponseWriter, request *http.Request) {
+		input := request.FormValue("input")
+		option := request.FormValue(optionName)
+		if strings.TrimSpace(input) == "" || len(input) > 100 || len(option) > 100 {
+			writer.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		success, results := function(input, option)
+		if !success {
+			writer.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		writer.Header().Set("Content-Type", "text/html; charset=utf-8")
+		writer.WriteHeader(http.StatusOK)
+		_ = templates.ExecuteTemplate(writer, "wordlist.tpl", results)
 	}
 }
 

@@ -68,7 +68,7 @@ func (e *walker) Walk(name exif.FieldName, tag *tiff.Tag) error {
 
 type ExifResults struct {
 	MapLink   string             `json:"mapLink,omitempty"`
-	DateTime  time.Time          `json:"datetime,omitempty"`
+	DateTime  time.Time          `json:"datetime"`
 	Comment   string             `json:"comment,omitempty"`
 	RawValues *map[string]string `json:"rawValues"`
 }

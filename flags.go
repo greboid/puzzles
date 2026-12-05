@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"log"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -62,12 +63,7 @@ func unique(input []string) (output []string) {
 }
 
 func contains(input []string, key string) bool {
-	for _, k := range input {
-		if k == key {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(input, key)
 }
 
 func intersects(u1 []string, u2 []string) (output []string) {

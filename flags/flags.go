@@ -41,8 +41,8 @@ func main() {
 	fileIter := tree.Files()
 	log.Printf("Downloading flag images")
 	err = fileIter.ForEach(func(file *object.File) error {
-		if strings.HasPrefix(file.Name, imagesFolder) {
-			filename := strings.TrimPrefix(file.Name, imagesFolder)
+		if after, ok := strings.CutPrefix(file.Name, imagesFolder); ok {
+			filename := after
 			reader, err := file.Reader()
 			CheckIfError(fmt.Sprintf("error getting reader for file %s", filename), err)
 			body, err := io.ReadAll(reader)
