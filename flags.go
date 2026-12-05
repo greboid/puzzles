@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
@@ -88,17 +88,17 @@ func reduceFlags(files fs.FS) ([]flagInfo, []string, error) {
 	flagKeywords := make([]string, 0)
 	file, err := files.Open("flags.json")
 	if err != nil {
-		log.Printf("Unable to open flags.json: %s", err)
+		slog.Error("Unable to open flags.json", "error", err)
 		return flags, flagKeywords, err
 	}
 	flagBytes, err := io.ReadAll(file)
 	if err != nil {
-		log.Printf("Unable to read flags.json: %s", err)
+		slog.Error("Unable to read flags.json", "error", err)
 		return flags, flagKeywords, err
 	}
 	err = json.Unmarshal(flagBytes, &flags)
 	if err != nil {
-		log.Printf("Unable to unmarshall flags.json: %s", err)
+		slog.Error("Unable to unmarshall flags.json", "error", err)
 		return flags, flagKeywords, err
 	}
 	for _, flag := range flags {

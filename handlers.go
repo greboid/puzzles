@@ -5,7 +5,7 @@ import (
 	"github.com/gorilla/handlers"
 	"io"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 )
@@ -46,13 +46,13 @@ func NotFoundHandler(h http.Handler, files fs.FS) http.HandlerFunc {
 		if fakeWriter.status == http.StatusNotFound {
 			errorFile, err := files.Open("404.html")
 			if err != nil {
-				log.Printf("Unable to output 404: %s", err.Error())
+				slog.Error("Unable to output 404", "error", err)
 				http.NotFound(w, r)
 				return
 			}
 			errorbytes, err := io.ReadAll(errorFile)
 			if err != nil {
-				log.Printf("Unable to output 404: %s", err.Error())
+				slog.Error("Unable to output 404", "error", err)
 				http.NotFound(w, r)
 				return
 			}
@@ -60,7 +60,7 @@ func NotFoundHandler(h http.Handler, files fs.FS) http.HandlerFunc {
 			w.WriteHeader(http.StatusNotFound)
 			_, err = w.Write(errorbytes)
 			if err != nil {
-				log.Printf("Unable to output 404: %s", err.Error())
+				slog.Error("Unable to output 404", "error", err)
 			}
 		}
 	}

@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -87,7 +87,7 @@ func loadWords(wordlistFolder string) []*kowalski.SpellChecker {
 			if err == nil {
 				wls = append(wls, wl)
 			} else {
-				log.Printf("Unable to load wordlist %s: %s", filepath.Join(wordlistFolder, file.Name()+".wl"), err)
+				slog.Error("Unable to load wordlist", "file", filepath.Join(wordlistFolder, file.Name()), "error", err)
 			}
 		}
 	}
@@ -95,7 +95,7 @@ func loadWords(wordlistFolder string) []*kowalski.SpellChecker {
 }
 
 func loadWordList(wordfile string) (*kowalski.SpellChecker, error) {
-	log.Printf("Loading wordlist: %s", wordfile)
+	slog.Info("Loading wordlist", "file", wordfile)
 	f, err := os.Open(wordfile)
 	if err != nil {
 		return nil, err

@@ -6,7 +6,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/storage/memory"
 	"io"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,7 +19,7 @@ func main() {
 	r, err := git.Clone(memory.NewStorage(), nil, &git.CloneOptions{
 		URL: "https://github.com/csmith/flagdata",
 	})
-	log.Printf("Getting git repo")
+	slog.Info("Getting git repo")
 	CheckIfError("cloning flags data", err)
 	head, err := r.Head()
 	CheckIfError("retrieving head ", err)
@@ -27,7 +27,7 @@ func main() {
 	CheckIfError("getting commit", err)
 	tree, err := commit.Tree()
 	CheckIfError("getting git tree", err)
-	log.Printf("Downloading flags.json")
+	slog.Info("Downloading flags.json")
 	flagsData, err := tree.File(flagsJson)
 	CheckIfError("getting flags.json file", err)
 	flagsReader, err := flagsData.Reader()
@@ -37,9 +37,9 @@ func main() {
 	_ = flagsReader.Close()
 	err = os.WriteFile(filepath.Join(".", "static", "static", "flags.json"), body, 0777)
 	CheckIfError("writing flags.json", err)
-	log.Printf("Downloaded flags.json")
+	slog.Info("Downloaded flags.json")
 	fileIter := tree.Files()
-	log.Printf("Downloading flag images")
+	slog.Info("Downloading flag images")
 	err = fileIter.ForEach(func(file *object.File) error {
 		if after, ok := strings.CutPrefix(file.Name, imagesFolder); ok {
 			filename := after
@@ -50,16 +50,17 @@ func main() {
 			err = os.WriteFile(filepath.Join(".", "static", "static", "flags", filename), body, 0777)
 			CheckIfError(fmt.Sprintf("error writing file %s", filename), err)
 			_ = reader.Close()
-			log.Printf("Downloaded %s", filename)
+			slog.Info("Downloaded file", "file", filename)
 		}
 		return nil
 	})
 	CheckIfError("getting flags", err)
-	log.Printf("Flags data downloaded.")
+	slog.Info("Flags data downloaded")
 }
 
 func CheckIfError(desc string, err error) {
 	if err != nil {
-		log.Fatalf("Error whilst %s: %s", desc, err.Error())
+		slog.Error("Error whilst "+desc, "error", err)
+		os.Exit(1)
 	}
 }

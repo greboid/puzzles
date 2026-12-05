@@ -6,7 +6,7 @@ import (
 	"flag"
 	"html/template"
 	"io/fs"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -15,6 +15,7 @@ import (
 
 	"github.com/csmith/envflag/v2"
 	"github.com/csmith/kowalski/v6"
+	"github.com/csmith/slogflags"
 	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 )
@@ -35,16 +36,19 @@ var (
 
 func main() {
 	envflag.Parse()
+	slogflags.Logger(slogflags.WithSetDefault(true))
 	var err error
 	staticFiles, err = GetEmbedOrOSFS("static", staticFS)
 	if err != nil {
-		log.Fatalf("Unable to get static folder: %s", err.Error())
+		slog.Error("Unable to get static folder", "error", err)
+		os.Exit(1)
 	}
 	templates, err := template.ParseFS(templateFS, "templates/*.tpl", "templates/*.gohtml")
 	if err != nil {
-		log.Fatalf("Unable to load templates: %s", err.Error())
+		slog.Error("Unable to load templates", "error", err)
+		os.Exit(1)
 	}
-	log.Printf("Loading wordlist.")
+	slog.Info("Loading wordlist")
 	words = loadWords(*wordList)
 	router := mux.NewRouter()
 	router.Use(handlers.ProxyHeaders)
@@ -67,7 +71,7 @@ func main() {
 	router.HandleFunc("/flags", flagResult(templates)).Methods("GET")
 	router.Path("/").Handler(http.RedirectHandler("https://puzzles.mdbot.uk", http.StatusPermanentRedirect))
 	router.PathPrefix("/").Handler(NotFoundHandler(http.FileServer(http.FS(staticFiles)), staticFiles))
-	log.Print("Starting server.")
+	slog.Info("Starting server")
 	server := http.Server{
 		Addr:    ":8080",
 		Handler: router,
@@ -81,9 +85,10 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(ctx); err != nil {
-		log.Fatalf("Unable to shutdown: %s", err.Error())
+		slog.Error("Unable to shutdown", "error", err)
+		os.Exit(1)
 	}
-	log.Print("Finishing server.")
+	slog.Info("Finishing server")
 }
 
 func multiplexHandlerWithContext(function wordsFunctionWithContext, templates *template.Template) func(http.ResponseWriter, *http.Request) {
@@ -153,7 +158,7 @@ func exifUpload(templates *template.Template) func(http.ResponseWriter, *http.Re
 		if err != nil {
 			writer.WriteHeader(http.StatusInternalServerError)
 			_, _ = writer.Write([]byte("Error"))
-			log.Println("Error Getting File", err)
+			slog.Error("Error getting file", "error", err)
 			return
 		}
 		defer func() {

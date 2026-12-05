@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	github.com/csmith/envflag/v2 v2.0.0
 	github.com/csmith/kowalski/v6 v6.0.3
+	github.com/csmith/slogflags v1.2.0
 	github.com/go-git/go-git/v5 v5.17.0
 	github.com/gorilla/handlers v1.5.2
 	github.com/gorilla/mux v1.8.1
